@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Need details')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments :: sidebar('needs')}"></aside>
+
+  <main class="main">
+    <div th:replace="~{fragments :: flash}"></div>
+
+    <p><a th:href="@{/needs}">&larr; Back to Community Needs</a></p>
+
+    <!-- Need information -->
+    <section class="card">
+      <div class="badges">
+        <span class="badge" th:text="${need.category}">Category</span>
+        <span class="badge badge-fulfilled" th:if="${progress.fulfilled}">Fulfilled</span>
+        <span class="badge badge-closed" th:if="${need.pastDeadline}">Deadline passed</span>
+        <span class="badge badge-sample" th:if="${need.sampleData}">Sample data</span>
+      </div>
+      <div class="page-head" style="margin-bottom:.4rem">
+        <div>
+          <h1 th:text="${need.title}">Title</h1>
+          <div class="meta">
+            Posted by <strong th:text="${need.organisation.name}">Org</strong>
+            <span th:if="${!#strings.isEmpty(need.location)}" th:text="' &middot; ' + ${need.location}"></span>
+            <span th:if="${need.deadline != null}" th:text="' &middot; Deadline ' + ${#temporals.format(need.deadline,'dd MMM yyyy')}"></span>
+          </div>
+        </div>
+        <div class="actions" th:if="${isOwner}">
+          <a class="btn btn-outline btn-small" th:href="@{/needs/{id}/edit(id=${need.id})}">Edit</a>
+        </div>
+      </div>
+      <p th:text="${need.description}" style="white-space:pre-line">Description</p>
+
+      <details th:if="${isOwner}">
+        <summary class="small muted" style="cursor:pointer">Delete this need</summary>
+        <form th:action="@{/needs/{id}/delete(id=${need.id})}" method="post" style="margin-top:.5rem">
+          <p class="small">This permanently removes the need and every contribution and registration linked to it.</p>
+          <button class="btn btn-danger btn-small" type="submit">Yes, delete this need</button>
+        </form>
+      </details>
+    </section>
+
+    <!-- Need Fulfilment Tracker -->
+    <section class="card big-tracker">
+      <div class="section-title">
+        <h2>Need Fulfilment Tracker</h2>
+        <span class="muted small">Money, items and volunteers are tracked separately. Only confirmed records count as received.</span>
+      </div>
+      <div th:replace="~{fragments :: tracker(${progress}, false)}"></div>
+    </section>
+
+    <!-- ===== Donor actions ===== -->
+    <th:block th:if="${roleName == 'DONOR'}">
+      <div class="notice">HelpHub only <strong>records</strong> contributions. No real payment is made here, and a pledge counts as received only after the organisation confirms it.</div>
+      <div class="grid" th:if="${!need.pastDeadline}">
+        <section class="card" th:if="${need.needsMoney()}">
+          <h2>Give money</h2>
+          <form th:action="@{/needs/{id}/money(id=${need.id})}" method="post">
+            <div class="field">
+              <label for="amount">Amount (&#8377;)</label>
+              <input type="number" id="amount" name="amount" min="1" max="10000000" step="1" required="required"/>
+            </div>
+            <div class="field">
+              <label for="mnote">Note (optional)</label>
+              <input type="text" id="mnote" name="note" maxlength="200"/>
+            </div>
+            <button type="submit">Record money contribution</button>
+          </form>
+        </section>
+        <section class="card" th:if="${need.needsItems()}">
+          <h2>Give items</h2>
+          <form th:action="@{/needs/{id}/items(id=${need.id})}" method="post">
+            <div class="field">
+              <label for="itemName">Item</label>
+              <input type="text" id="itemName" name="itemName" maxlength="60" required="required" th:value="${need.itemName}"/>
+            </div>
+            <div class="field">
+              <label for="quantity">Quantity</label>
+              <input type="number" id="quantity" name="quantity" min="1" max="100000" step="1" required="required"/>
+            </div>
+            <div class="field">
+              <label for="inote">Note (optional)</label>
+              <input type="text" id="inote" name="note" maxlength="200" placeholder="Pick-up or drop-off details"/>
+            </div>
+            <button type="submit">Record item contribution</button>
+          </form>
+        </section>
+        <section class="card" th:if="${!need.needsMoney() and !need.needsItems()}">
+          <p class="muted">This need is only asking for volunteers.</p>
+        </section>
+      </div>
+      <div class="alert alert-error" th:if="${need.pastDeadline}">This need has passed its deadline, so new contributions are closed.</div>
+    </th:block>
+
+    <!-- ===== Volunteer actions ===== -->
+    <th:block th:if="${roleName == 'VOLUNTEER'}">
+      <section class="card" th:if="${need.needsVolunteers()}">
+        <h2>Volunteer for this need</h2>
+        <div th:if="${myReg != null and myReg.status.name() != 'CANCELLED'}">
+          <p>Your registration:
+            <span th:class="'badge badge-' + ${myReg.status.name().toLowerCase()}" th:text="${myReg.status.label}">Registered</span></p>
+          <form th:action="@{/volunteers/{id}/cancel(id=${myReg.id})}" method="post">
+            <button class="btn btn-danger btn-small" type="submit">Cancel my registration</button>
+          </form>
+        </div>
+        <form th:if="${(myReg == null or myReg.status.name() == 'CANCELLED') and !need.pastDeadline}"
+              th:action="@{/needs/{id}/volunteer(id=${need.id})}" method="post">
+          <div class="field">
+            <label for="message">Message to the organisation (optional)</label>
+            <input type="text" id="message" name="message" maxlength="200" placeholder="When are you available?"/>
+          </div>
+          <button type="submit">Register as volunteer</button>
+        </form>
+        <p class="muted" th:if="${(myReg == null or myReg.status.name() == 'CANCELLED') and need.pastDeadline}">Registration is closed because the deadline has passed.</p>
+      </section>
+      <section class="card" th:unless="${need.needsVolunteers()}">
+        <p class="muted">This need is not asking for volunteers.</p>
+      </section>
+    </th:block>
+
+    <!-- ===== Donor: my own contributions to this need ===== -->
+    <section class="card" th:if="${roleName == 'DONOR'}">
+      <h2>My contributions to this need</h2>
+      <div class="empty" th:if="${#lists.isEmpty(moneyList) and #lists.isEmpty(itemList)}">You have not contributed to this need yet.</div>
+      <div class="table-wrap" th:unless="${#lists.isEmpty(moneyList)}">
+        <table>
+          <thead><tr><th>Type</th><th>Amount</th><th>Date</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            <tr th:each="m : ${moneyList}">
+              <td>Money</td>
+              <td th:text="'&#8377;' + ${#numbers.formatInteger(m.amount,1,'COMMA')}">0</td>
+              <td th:text="${#temporals.format(m.createdAt,'dd MMM yyyy')}">date</td>
+              <td><span th:class="'badge badge-' + ${m.status.name().toLowerCase()}" th:text="${m.status.label}">Pledged</span></td>
+              <td><form class="inline" th:if="${m.status.name() == 'PLEDGED'}" th:action="@{/contributions/money/{id}/cancel(id=${m.id})}" method="post">
+                <button class="btn btn-danger btn-small" type="submit">Cancel</button></form></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap" th:unless="${#lists.isEmpty(itemList)}">
+        <table>
+          <thead><tr><th>Type</th><th>Item</th><th>Qty</th><th>Date</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            <tr th:each="i : ${itemList}">
+              <td>Items</td>
+              <td th:text="${i.itemName}">Item</td>
+              <td th:text="${i.quantity}">0</td>
+              <td th:text="${#temporals.format(i.createdAt,'dd MMM yyyy')}">date</td>
+              <td><span th:class="'badge badge-' + ${i.status.name().toLowerCase()}" th:text="${i.status.label}">Pledged</span></td>
+              <td><form class="inline" th:if="${i.status.name() == 'PLEDGED'}" th:action="@{/contributions/items/{id}/cancel(id=${i.id})}" method="post">
+                <button class="btn btn-danger btn-small" type="submit">Cancel</button></form></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== Organisation owner: every contribution ===== -->
+    <th:block th:if="${isOwner}">
+      <section class="card">
+        <h2>Money contributions</h2>
+        <div class="empty" th:if="${#lists.isEmpty(moneyList)}">No money contributions yet.</div>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(moneyList)}">
+          <table>
+            <thead><tr><th>Donor</th><th>Amount</th><th>Note</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr th:each="m : ${moneyList}">
+                <td><span th:text="${m.donor.name}">Donor</span>
+                    <span class="badge badge-sample" th:if="${m.sampleData}">Sample</span></td>
+                <td th:text="'&#8377;' + ${#numbers.formatInteger(m.amount,1,'COMMA')}">0</td>
+                <td th:text="${m.note}">note</td>
+                <td th:text="${#temporals.format(m.createdAt,'dd MMM yyyy')}">date</td>
+                <td><span th:class="'badge badge-' + ${m.status.name().toLowerCase()}" th:text="${m.status.label}">Pledged</span></td>
+                <td class="actions" th:if="${m.status.name() == 'PLEDGED'}">
+                  <form class="inline" th:action="@{/contributions/money/{id}/received(id=${m.id})}" method="post">
+                    <button class="btn btn-green btn-small" type="submit">Mark received</button></form>
+                  <form class="inline" th:action="@{/contributions/money/{id}/cancel(id=${m.id})}" method="post">
+                    <button class="btn btn-danger btn-small" type="submit">Reject</button></form>
+                </td>
+                <td th:unless="${m.status.name() == 'PLEDGED'}"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Physical item contributions</h2>
+        <div class="empty" th:if="${#lists.isEmpty(itemList)}">No item contributions yet.</div>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(itemList)}">
+          <table>
+            <thead><tr><th>Donor</th><th>Item</th><th>Qty</th><th>Note</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr th:each="i : ${itemList}">
+                <td><span th:text="${i.donor.name}">Donor</span>
+                    <span class="badge badge-sample" th:if="${i.sampleData}">Sample</span></td>
+                <td th:text="${i.itemName}">Item</td>
+                <td th:text="${i.quantity}">0</td>
+                <td th:text="${i.note}">note</td>
+                <td th:text="${#temporals.format(i.createdAt,'dd MMM yyyy')}">date</td>
+                <td><span th:class="'badge badge-' + ${i.status.name().toLowerCase()}" th:text="${i.status.label}">Pledged</span></td>
+                <td class="actions" th:if="${i.status.name() == 'PLEDGED'}">
+                  <form class="inline" th:action="@{/contributions/items/{id}/received(id=${i.id})}" method="post">
+                    <button class="btn btn-green btn-small" type="submit">Mark received</button></form>
+                  <form class="inline" th:action="@{/contributions/items/{id}/cancel(id=${i.id})}" method="post">
+                    <button class="btn btn-danger btn-small" type="submit">Reject</button></form>
+                </td>
+                <td th:unless="${i.status.name() == 'PLEDGED'}"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Volunteer registrations</h2>
+        <div class="empty" th:if="${#lists.isEmpty(volList)}">No volunteers have registered yet.</div>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(volList)}">
+          <table>
+            <thead><tr><th>Volunteer</th><th>Email</th><th>Message</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr th:each="r : ${volList}">
+                <td><span th:text="${r.volunteer.name}">Volunteer</span>
+                    <span class="badge badge-sample" th:if="${r.sampleData}">Sample</span></td>
+                <td th:text="${r.volunteer.email}">email</td>
+                <td th:text="${r.message}">message</td>
+                <td th:text="${#temporals.format(r.createdAt,'dd MMM yyyy')}">date</td>
+                <td><span th:class="'badge badge-' + ${r.status.name().toLowerCase()}" th:text="${r.status.label}">Registered</span></td>
+                <td class="actions" th:if="${r.status.name() != 'CANCELLED'}">
+                  <form class="inline" th:if="${r.status.name() == 'REGISTERED'}" th:action="@{/volunteers/{id}/confirm(id=${r.id})}" method="post">
+                    <button class="btn btn-green btn-small" type="submit">Confirm</button></form>
+                  <form class="inline" th:action="@{/volunteers/{id}/cancel(id=${r.id})}" method="post">
+                    <button class="btn btn-danger btn-small" type="submit">Remove</button></form>
+                </td>
+                <td th:unless="${r.status.name() != 'CANCELLED'}"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </th:block>
+  </main>
+</div>
+</body>
+</html>

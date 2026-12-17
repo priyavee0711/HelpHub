@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title th:text="${title} + ' | HelpHub'">HelpHub</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+
+<!-- Sidebar shown on every logged-in page -->
+<aside class="sidebar" th:fragment="sidebar(active)">
+  <a class="brand" th:href="@{/dashboard}">HelpHub<small>Together, we fulfil needs</small></a>
+  <nav class="nav">
+    <a th:href="@{/dashboard}" th:classappend="${active == 'dashboard'} ? 'active'">Dashboard</a>
+    <a th:href="@{/needs}" th:classappend="${active == 'needs'} ? 'active'">Community Needs</a>
+    <a th:if="${session.userRole.name() == 'ORGANISATION'}" th:href="@{/needs/new}"
+       th:classappend="${active == 'new'} ? 'active'">Post a Need</a>
+  </nav>
+  <div class="sidebar-user">
+    <div>
+      <strong th:text="${session.userName}">Name</strong><br/>
+      <span class="role" th:text="${session.userRole.label}">Role</span>
+    </div>
+    <form th:action="@{/logout}" method="post">
+      <button type="submit" class="btn btn-outline btn-small">Log out</button>
+    </form>
+  </div>
+</aside>
+
+<!-- Success / error messages -->
+<div th:fragment="flash">
+  <div class="alert alert-ok" th:if="${msg}" th:text="${msg}" role="status">Done</div>
+  <div class="alert alert-error" th:if="${error}" th:text="${error}" role="alert">Error</div>
+</div>
+
+<!-- Need Fulfilment Tracker for one need. compact=true shows a short summary instead of full numbers. -->
+<div class="tracker" th:fragment="tracker(p, compact)">
+
+  <div class="track-row" th:if="${p.moneyTracked}">
+    <div class="track-head">
+      <span>Money</span>
+      <span class="pct" th:text="${p.moneyPercent} + '% received'">0% received</span>
+    </div>
+    <div class="bar" role="img" th:attr="aria-label=${'Money: ' + p.moneyPercent + ' percent received'}">
+      <span class="bar-received" th:style="'width:' + ${p.moneyPercent} + '%'"></span>
+      <span class="bar-pending" th:style="'width:' + ${p.moneyPendingPercent} + '%'"></span>
+    </div>
+    <dl class="nums" th:unless="${compact}">
+      <div><dt>Required</dt><dd th:text="'&#8377;' + ${#numbers.formatInteger(p.moneyRequired,1,'COMMA')}">0</dd></div>
+      <div><dt>Received</dt><dd th:text="'&#8377;' + ${#numbers.formatInteger(p.moneyReceived,1,'COMMA')}">0</dd></div>
+      <div><dt>Pending</dt><dd th:text="'&#8377;' + ${#numbers.formatInteger(p.moneyPending,1,'COMMA')}">0</dd></div>
+      <div><dt>Remaining</dt><dd th:text="'&#8377;' + ${#numbers.formatInteger(p.moneyRemaining,1,'COMMA')}">0</dd></div>
+    </dl>
+    <div class="summary-line" th:if="${compact}"
+         th:text="'&#8377;' + ${#numbers.formatInteger(p.moneyReceived,1,'COMMA')} + ' of &#8377;' + ${#numbers.formatInteger(p.moneyRequired,1,'COMMA')} + ' received (&#8377;' + ${#numbers.formatInteger(p.moneyPending,1,'COMMA')} + ' pending)'">summary</div>
+  </div>
+
+  <div class="track-row" th:if="${p.itemTracked}">
+    <div class="track-head">
+      <span th:text="'Items: ' + ${p.itemName}">Items</span>
+      <span class="pct" th:text="${p.itemPercent} + '% received'">0% received</span>
+    </div>
+    <div class="bar" role="img" th:attr="aria-label=${'Items: ' + p.itemPercent + ' percent received'}">
+      <span class="bar-received" th:style="'width:' + ${p.itemPercent} + '%'"></span>
+      <span class="bar-pending" th:style="'width:' + ${p.itemPendingPercent} + '%'"></span>
+    </div>
+    <dl class="nums" th:unless="${compact}">
+      <div><dt>Required</dt><dd th:text="${p.itemRequired}">0</dd></div>
+      <div><dt>Received</dt><dd th:text="${p.itemReceived}">0</dd></div>
+      <div><dt>Pending</dt><dd th:text="${p.itemPending}">0</dd></div>
+      <div><dt>Remaining</dt><dd th:text="${p.itemRemaining}">0</dd></div>
+    </dl>
+    <div class="summary-line" th:if="${compact}"
+         th:text="${p.itemReceived} + ' of ' + ${p.itemRequired} + ' received (' + ${p.itemPending} + ' pending)'">summary</div>
+  </div>
+
+  <div class="track-row" th:if="${p.volunteerTracked}">
+    <div class="track-head">
+      <span>Volunteers</span>
+      <span class="pct" th:text="${p.volPercent} + '% confirmed'">0% confirmed</span>
+    </div>
+    <div class="bar" role="img" th:attr="aria-label=${'Volunteers: ' + p.volPercent + ' percent confirmed'}">
+      <span class="bar-received" th:style="'width:' + ${p.volPercent} + '%'"></span>
+      <span class="bar-pending" th:style="'width:' + ${p.volPendingPercent} + '%'"></span>
+    </div>
+    <dl class="nums" th:unless="${compact}">
+      <div><dt>Required</dt><dd th:text="${p.volRequired}">0</dd></div>
+      <div><dt>Confirmed</dt><dd th:text="${p.volConfirmed}">0</dd></div>
+      <div><dt>Pending</dt><dd th:text="${p.volPending}">0</dd></div>
+      <div><dt>Still needed</dt><dd th:text="${p.volRemaining}">0</dd></div>
+    </dl>
+    <div class="summary-line" th:if="${compact}"
+         th:text="${p.volConfirmed} + ' of ' + ${p.volRequired} + ' confirmed (' + ${p.volPending} + ' waiting)'">summary</div>
+  </div>
+
+  <div class="legend">
+    <span><span class="dot recv"></span>Received / confirmed</span>
+    <span><span class="dot pend"></span>Pending (not yet counted)</span>
+  </div>
+</div>
+
+<!-- A need card for grids. Needs a NeedRow called "row". -->
+<div class="card need-card" th:fragment="needCard(row)">
+  <div class="badges">
+    <span class="badge" th:text="${row.need.category}">Category</span>
+    <span class="badge badge-fulfilled" th:if="${row.progress.fulfilled}">Fulfilled</span>
+    <span class="badge badge-closed" th:if="${row.need.pastDeadline}">Deadline passed</span>
+    <span class="badge badge-sample" th:if="${row.need.sampleData}">Sample data</span>
+  </div>
+  <h3><a th:href="@{/needs/{id}(id=${row.need.id})}" th:text="${row.need.title}">Need title</a></h3>
+  <div class="meta">
+    <span th:text="${row.need.organisation.name}">Organisation</span>
+    <span th:if="${!#strings.isEmpty(row.need.location)}" th:text="' &middot; ' + ${row.need.location}"></span>
+    <span th:if="${row.need.deadline != null}" th:text="' &middot; by ' + ${#temporals.format(row.need.deadline,'dd MMM yyyy')}"></span>
+  </div>
+  <div th:replace="~{fragments :: tracker(${row.progress}, true)}"></div>
+  <div><a class="btn btn-small" th:href="@{/needs/{id}(id=${row.need.id})}">View details</a></div>
+</div>
+
+
+<!-- Top bar for public pages -->
+<header class="site-nav" th:fragment="publicNav">
+  <a class="logo" th:href="@{/}"><span class="logo-mark">H</span>HelpHub</a>
+  <nav class="site-links">
+    <a th:href="@{/#how}">How it works</a>
+    <a th:href="@{/#roles}">Who it is for</a>
+    <a th:href="@{/#needs}">Needs</a>
+  </nav>
+  <div class="actions">
+    <a class="btn btn-outline btn-small" th:href="@{/login}">Log in</a>
+    <a class="btn btn-small" th:href="@{/register}">Sign up</a>
+  </div>
+</header>
+
+<!-- Footer for public pages -->
+<footer class="site-footer" th:fragment="siteFooter">
+  <div><span class="logo"><span class="logo-mark">H</span>HelpHub</span>
+    <p class="small">Connecting organisations, donors and volunteers to fulfil community needs.</p></div>
+  <p class="small">HelpHub records contributions only. No real payments are processed. A college project.</p>
+</footer>
+
+</body>
+</html>

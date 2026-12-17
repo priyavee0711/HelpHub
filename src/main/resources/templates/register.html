@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Sign up')}"></head>
+<body class="site">
+<header th:replace="~{fragments :: publicNav}"></header>
+<main class="auth-page">
+  <aside class="auth-side">
+    <h2>Join HelpHub</h2>
+    <p>Choose how you want to help:</p>
+    <ul class="checks">
+      <li><strong>Organisation:</strong> post needs and confirm contributions.</li>
+      <li><strong>Donor:</strong> give money or items to a need.</li>
+      <li><strong>Volunteer:</strong> offer your time where it counts.</li>
+    </ul>
+  </aside>
+  <section class="auth-form card">
+    <h1>Create your account</h1>
+    <div class="alert alert-error" th:if="${errors}" role="alert">
+      <ul><li th:each="e : ${errors}" th:text="${e}">error</li></ul>
+    </div>
+    <form th:action="@{/register}" method="post">
+      <div class="field">
+        <label for="name">Name (or organisation name)</label>
+        <input type="text" id="name" name="name" th:value="${name}" maxlength="60" required="required"/>
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" th:value="${email}" maxlength="120" required="required"/>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" minlength="6" required="required"/>
+        </div>
+        <div class="field">
+          <label for="confirm">Confirm password</label>
+          <input type="password" id="confirm" name="confirm" required="required"/>
+        </div>
+      </div>
+      <div class="hint-text" style="margin:-.5rem 0 .9rem">At least 6 characters.</div>
+      <div class="field">
+        <label>I am a...</label>
+        <div class="role-choice">
+          <label><input type="radio" name="role" value="ORGANISATION" th:checked="${role == 'ORGANISATION'}" required="required"/> Organisation</label>
+          <label><input type="radio" name="role" value="DONOR" th:checked="${role == 'DONOR'}"/> Donor</label>
+          <label><input type="radio" name="role" value="VOLUNTEER" th:checked="${role == 'VOLUNTEER'}"/> Volunteer</label>
+        </div>
+      </div>
+      <button type="submit" class="btn-large">Sign up</button>
+    </form>
+    <p class="small muted" style="margin-top:1rem">Already have an account? <a th:href="@{/login}">Log in</a></p>
+  </section>
+</main>
+<footer th:replace="~{fragments :: siteFooter}"></footer>
+</body>
+</html>

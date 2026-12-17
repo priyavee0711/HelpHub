@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Community Needs')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments :: sidebar('needs')}"></aside>
+
+  <main class="main">
+    <div th:replace="~{fragments :: flash}"></div>
+
+    <header class="page-head">
+      <div>
+        <h1>Community Needs Board</h1>
+        <p class="muted">Requirements published by organisations. Open one to contribute.</p>
+      </div>
+      <a class="btn" th:if="${session.userRole.name() == 'ORGANISATION'}" th:href="@{/needs/new}">+ Post a need</a>
+    </header>
+
+    <form class="card filters" th:action="@{/needs}" method="get">
+      <div class="field">
+        <label for="q">Search</label>
+        <input type="text" id="q" name="q" th:value="${q}" placeholder="Title, description or organisation"/>
+      </div>
+      <div class="field">
+        <label for="category">Category</label>
+        <select id="category" name="category">
+          <option value="">All categories</option>
+          <option th:each="c : ${categories}" th:value="${c}" th:text="${c}" th:selected="${c == category}">Food</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="help">Help wanted</label>
+        <select id="help" name="help">
+          <option value="" th:selected="${help == ''}">Any</option>
+          <option value="money" th:selected="${help == 'money'}">Money</option>
+          <option value="items" th:selected="${help == 'items'}">Physical items</option>
+          <option value="volunteers" th:selected="${help == 'volunteers'}">Volunteers</option>
+        </select>
+      </div>
+      <button type="submit">Filter</button>
+    </form>
+
+    <div class="empty" th:if="${#lists.isEmpty(rows)}">No needs match your search.</div>
+    <div class="grid">
+      <th:block th:each="row : ${rows}"><div th:replace="~{fragments :: needCard(${row})}"></div></th:block>
+    </div>
+  </main>
+</div>
+</body>
+</html>

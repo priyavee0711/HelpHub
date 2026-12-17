@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Need form')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments :: sidebar('new')}"></aside>
+
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <h1 th:text="${heading}">Post a need</h1>
+        <p class="muted">Leave a target empty (or 0) for kinds of help you do not need.</p>
+      </div>
+    </header>
+
+    <div class="alert alert-error" th:if="${errors}" role="alert">
+      <ul><li th:each="e : ${errors}" th:text="${e}">error</li></ul>
+    </div>
+
+    <form class="card" th:action="@{${formAction}}" method="post">
+      <div class="field">
+        <label for="title">Title</label>
+        <input type="text" id="title" name="title" th:value="${need.title}" maxlength="100" required="required"/>
+      </div>
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" maxlength="1000" required="required" th:text="${need.description}"></textarea>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="category">Category</label>
+          <select id="category" name="category" required="required">
+            <option value="">Choose...</option>
+            <option th:each="c : ${categories}" th:value="${c}" th:text="${c}" th:selected="${c == need.category}">Food</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="location">Location</label>
+          <input type="text" id="location" name="location" th:value="${need.location}" maxlength="100"/>
+        </div>
+        <div class="field">
+          <label for="deadline">Deadline</label>
+          <input type="date" id="deadline" name="deadline" th:value="${need.deadline}" required="required"/>
+        </div>
+      </div>
+
+      <h3>What do you need?</h3>
+      <div class="form-grid">
+        <div class="field">
+          <label for="targetAmount">Money target (&#8377;)</label>
+          <input type="number" id="targetAmount" name="targetAmount" min="0" max="10000000" step="1"
+                 th:value="${need.targetAmount > 0} ? ${need.targetAmount} : ''"/>
+        </div>
+        <div class="field">
+          <label for="itemName">Item needed</label>
+          <input type="text" id="itemName" name="itemName" maxlength="60" placeholder="e.g. Blankets" th:value="${need.itemName}"/>
+        </div>
+        <div class="field">
+          <label for="targetQuantity">Item quantity</label>
+          <input type="number" id="targetQuantity" name="targetQuantity" min="0" max="100000" step="1"
+                 th:value="${need.targetQuantity > 0} ? ${need.targetQuantity} : ''"/>
+        </div>
+        <div class="field">
+          <label for="volunteersNeeded">Volunteers needed</label>
+          <input type="number" id="volunteersNeeded" name="volunteersNeeded" min="0" max="1000" step="1"
+                 th:value="${need.volunteersNeeded > 0} ? ${need.volunteersNeeded} : ''"/>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="submit">Save need</button>
+        <a class="btn btn-outline" th:href="@{/dashboard}">Cancel</a>
+      </div>
+    </form>
+  </main>
+</div>
+</body>
+</html>

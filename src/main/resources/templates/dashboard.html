@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Dashboard')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments :: sidebar('dashboard')}"></aside>
+
+  <main class="main">
+    <div th:replace="~{fragments :: flash}"></div>
+
+    <header class="page-head">
+      <div>
+        <h1 th:text="'Welcome, ' + ${session.userName} + '!'">Welcome!</h1>
+        <p class="muted" th:if="${roleName == 'ORGANISATION'}">Manage your needs and confirm the contributions you receive.</p>
+        <p class="muted" th:if="${roleName == 'DONOR'}">Thank you for giving. Track what you have contributed and find needs to support.</p>
+        <p class="muted" th:if="${roleName == 'VOLUNTEER'}">Thank you for your time. See your sign-ups and find new opportunities.</p>
+      </div>
+      <a class="btn" th:if="${roleName == 'ORGANISATION'}" th:href="@{/needs/new}">+ Post a need</a>
+      <a class="btn" th:unless="${roleName == 'ORGANISATION'}" th:href="@{/needs}">Browse needs</a>
+    </header>
+
+    <!-- Compact statistics -->
+    <section class="stats">
+      <div class="stat" th:each="s : ${stats}">
+        <div class="value" th:text="${s.value}">0</div>
+        <div class="label" th:text="${s.label}">Label</div>
+        <div class="hint" th:text="${s.hint}">hint</div>
+      </div>
+    </section>
+
+    <!-- Need Fulfilment Tracker (main feature) -->
+    <section class="card big-tracker">
+      <div class="section-title">
+        <h2>Need Fulfilment Tracker</h2>
+        <span class="muted small" th:if="${roleName == 'ORGANISATION'}">Your needs, calculated from confirmed records</span>
+        <span class="muted small" th:if="${roleName == 'DONOR'}">Needs you have contributed to</span>
+        <span class="muted small" th:if="${roleName == 'VOLUNTEER'}">Needs you have registered for</span>
+      </div>
+      <div class="empty" th:if="${#lists.isEmpty(trackerRows)}">
+        <span th:if="${roleName == 'ORGANISATION'}">You have not posted any needs yet. Post your first need to start tracking.</span>
+        <span th:unless="${roleName == 'ORGANISATION'}">Nothing to track yet. Pick a need below to get started.</span>
+      </div>
+      <div class="grid" th:unless="${#lists.isEmpty(trackerRows)}">
+        <div class="card off need-card" th:each="row : ${trackerRows}">
+          <div class="badges">
+            <span class="badge badge-fulfilled" th:if="${row.progress.fulfilled}">Fulfilled</span>
+            <span class="badge badge-sample" th:if="${row.need.sampleData}">Sample data</span>
+          </div>
+          <h3><a th:href="@{/needs/{id}(id=${row.need.id})}" th:text="${row.need.title}">Title</a></h3>
+          <div th:replace="~{fragments :: tracker(${row.progress}, true)}"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Organisation: things waiting for confirmation ===== -->
+    <section class="card" th:if="${roleName == 'ORGANISATION'}">
+      <div class="section-title"><h2>Waiting for your confirmation</h2>
+        <span class="muted small">Pledges only count once you mark them as received.</span></div>
+
+      <h3>Money pledges</h3>
+      <div class="empty" th:if="${#lists.isEmpty(pendingMoney)}">None waiting.</div>
+      <div class="table-wrap" th:unless="${#lists.isEmpty(pendingMoney)}">
+        <table>
+          <thead><tr><th>Need</th><th>Donor</th><th>Amount</th><th>Date</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr th:each="m : ${pendingMoney}">
+              <td><a th:href="@{/needs/{id}(id=${m.need.id})}" th:text="${m.need.title}">Need</a>
+                  <span class="badge badge-sample" th:if="${m.sampleData}">Sample</span></td>
+              <td th:text="${m.donor.name}">Donor</td>
+              <td th:text="'&#8377;' + ${#numbers.formatInteger(m.amount,1,'COMMA')}">0</td>
+              <td th:text="${#temporals.format(m.createdAt,'dd MMM yyyy')}">date</td>
+              <td class="actions">
+                <form class="inline" th:action="@{/contributions/money/{id}/received(id=${m.id})}" method="post">
+                  <input type="hidden" name="ret" value="dashboard"/>
+                  <button class="btn btn-green btn-small" type="submit">Mark received</button>
+                </form>
+                <form class="inline" th:action="@{/contributions/money/{id}/cancel(id=${m.id})}" method="post">
+                  <input type="hidden" name="ret" value="dashboard"/>
+                  <button class="btn btn-danger btn-small" type="submit">Reject</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin-top:1rem">Item pledges</h3>
+      <div class="empty" th:if="${#lists.isEmpty(pendingItems)}">None waiting.</div>
+      <div class="table-wrap" th:unless="${#lists.isEmpty(pendingItems)}">
+        <table>
+          <thead><tr><th>Need</th><th>Donor</th><th>Item</th><th>Qty</th><th>Date</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr th:each="i : ${pendingItems}">
+              <td><a th:href="@{/needs/{id}(id=${i.need.id})}" th:text="${i.need.title}">Need</a>
+                  <span class="badge badge-sample" th:if="${i.sampleData}">Sample</span></td>
+              <td th:text="${i.donor.name}">Donor</td>
+              <td th:text="${i.itemName}">Item</td>
+              <td th:text="${i.quantity}">0</td>
+              <td th:text="${#temporals.format(i.createdAt,'dd MMM yyyy')}">date</td>
+              <td class="actions">
+                <form class="inline" th:action="@{/contributions/items/{id}/received(id=${i.id})}" method="post">
+                  <input type="hidden" name="ret" value="dashboard"/>
+                  <button class="btn btn-green btn-small" type="submit">Mark received</button>
+                </form>
+                <form class="inline" th:action="@{/contributions/items/{id}/cancel(id=${i.id})}" method="post">
+                  <input type="hidden" name="ret" value="dashboard"/>
+                  <button class="btn btn-danger btn-small" type="submit">Reject</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin-top:1rem">Volunteer registrations</h3>
+      <div class="empty" th:if="${#lists.isEmpty(pendingVolunteers)}">None waiting.</div>
+      <div class="table-wrap" th:unless="${#lists.isEmpty(pendingVolunteers)}">
+        <table>
+          <thead><tr><th>Need</th><th>Volunteer</th><th>Message</th><th>Date</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr th:each="r : ${pendingVolunteers}">
+              <td><a th:href="@{/needs/{id}(id=${r.need.id})}" th:text="${r.need.title}">Need</a>
+                  <span class="badge badge-sample" th:if="${r.sampleData}">Sample</span></td>
+              <td th:text="${r.volunteer.name}">Volunteer</td>
+              <td th:text="${r.message}">Message</td>
+              <td th:text="${#temporals.format(r.createdAt,'dd MMM yyyy')}">date</td>
+              <td class="actions">
+                <form class="inline" th:action="@{/volunteers/{id}/confirm(id=${r.id})}" method="post">
+                  <input type="hidden" name="ret" value="dashboard"/>
+                  <button class="btn btn-green btn-small" type="submit">Confirm</button>
+                </form>
+                <form class="inline" th:action="@{/volunteers/{id}/cancel(id=${r.id})}" method="post">
+                  <input type="hidden" name="ret" value="dashboard"/>
+                  <button class="btn btn-danger btn-small" type="submit">Decline</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== Donor: my contributions ===== -->
+    <section class="card" th:if="${roleName == 'DONOR'}">
+      <div class="section-title"><h2>My contributions</h2>
+        <span class="muted small">Recorded contributions, not verified payments.</span></div>
+
+      <h3>Money</h3>
+      <div class="empty" th:if="${#lists.isEmpty(myMoney)}">No money contributions yet.</div>
+      <div class="table-wrap" th:unless="${#lists.isEmpty(myMoney)}">
+        <table>
+          <thead><tr><th>Need</th><th>Amount</th><th>Date</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            <tr th:each="m : ${myMoney}">
+              <td><a th:href="@{/needs/{id}(id=${m.need.id})}" th:text="${m.need.title}">Need</a>
+                  <span class="badge badge-sample" th:if="${m.sampleData}">Sample</span></td>
+              <td th:text="'&#8377;' + ${#numbers.formatInteger(m.amount,1,'COMMA')}">0</td>
+              <td th:text="${#temporals.format(m.createdAt,'dd MMM yyyy')}">date</td>
+              <td><span th:class="'badge badge-' + ${m.status.name().toLowerCase()}" th:text="${m.status.label}">Pledged</span></td>
+              <td>
+                <form class="inline" th:if="${m.status.name() == 'PLEDGED'}" th:action="@{/contributions/money/{id}/cancel(id=${m.id})}" method="post">
+                  <input type="hidden" name="ret" value="dashboard"/>
+                  <button class="btn btn-danger btn-small" type="submit">Cancel</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin-top:1rem">Physical items</h3>
+      <div class="empty" th:if="${#lists.isEmpty(myItems)}">No item contributions yet.</div>
+      <div class="table-wrap" th:unless="${#lists.isEmpty(myItems)}">
+        <table>
+          <thead><tr><th>Need</th><th>Item</th><th>Qty</th><th>Date</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            <tr th:each="i : ${myItems}">
+              <td><a th:href="@{/needs/{id}(id=${i.need.id})}" th:text="${i.need.title}">Need</a>
+                  <span class="badge badge-sample" th:if="${i.sampleData}">Sample</span></td>
+              <td th:text="${i.itemName}">Item</td>
+              <td th:text="${i.quantity}">0</td>
+              <td th:text="${#temporals.format(i.createdAt,'dd MMM yyyy')}">date</td>
+              <td><span th:class="'badge badge-' + ${i.status.name().toLowerCase()}" th:text="${i.status.label}">Pledged</span></td>
+              <td>
+                <form class="inline" th:if="${i.status.name() == 'PLEDGED'}" th:action="@{/contributions/items/{id}/cancel(id=${i.id})}" method="post">
+                  <input type="hidden" name="ret" value="dashboard"/>
+                  <button class="btn btn-danger btn-small" type="submit">Cancel</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== Volunteer: my registrations ===== -->
+    <section class="card" th:if="${roleName == 'VOLUNTEER'}">
+      <div class="section-title"><h2>My registrations</h2></div>
+      <div class="empty" th:if="${#lists.isEmpty(myRegs)}">You have not registered for any needs yet.</div>
+      <div class="table-wrap" th:unless="${#lists.isEmpty(myRegs)}">
+        <table>
+          <thead><tr><th>Need</th><th>Organisation</th><th>Date</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            <tr th:each="r : ${myRegs}">
+              <td><a th:href="@{/needs/{id}(id=${r.need.id})}" th:text="${r.need.title}">Need</a>
+                  <span class="badge badge-sample" th:if="${r.sampleData}">Sample</span></td>
+              <td th:text="${r.need.organisation.name}">Org</td>
+              <td th:text="${#temporals.format(r.createdAt,'dd MMM yyyy')}">date</td>
+              <td><span th:class="'badge badge-' + ${r.status.name().toLowerCase()}" th:text="${r.status.label}">Registered</span></td>
+              <td>
+                <form class="inline" th:if="${r.status.name() != 'CANCELLED'}" th:action="@{/volunteers/{id}/cancel(id=${r.id})}" method="post">
+                  <input type="hidden" name="ret" value="dashboard"/>
+                  <button class="btn btn-danger btn-small" type="submit">Cancel</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== Community Needs (donor and volunteer) ===== -->
+    <section th:unless="${roleName == 'ORGANISATION'}">
+      <div class="section-title">
+        <h2 th:text="${roleName == 'VOLUNTEER'} ? 'Volunteer opportunities' : 'Community Needs'">Community Needs</h2>
+        <a th:href="@{/needs}">See all needs</a>
+      </div>
+      <div class="empty" th:if="${#lists.isEmpty(communityRows)}">No open needs right now. Please check back soon.</div>
+      <div class="grid">
+        <th:block th:each="row : ${communityRows}"><div th:replace="~{fragments :: needCard(${row})}"></div></th:block>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

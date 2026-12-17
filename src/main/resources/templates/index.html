@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Welcome')}"></head>
+<body class="site">
+<header th:replace="~{fragments :: publicNav}"></header>
+
+<!-- 1. Hero -->
+<section class="hero-wide">
+  <div class="hero-text">
+    <span class="eyebrow">Community support, made visible</span>
+    <h1>Every need deserves to be <em>fulfilled</em>.</h1>
+    <p>Organisations post what their community needs. Donors give money or goods, volunteers give time,
+       and everyone can watch each need get closer to its goal.</p>
+    <div class="actions">
+      <a class="btn btn-large" th:href="@{/register}">Join HelpHub</a>
+      <a class="btn btn-outline btn-large" th:href="@{/login}">Log in</a>
+    </div>
+  </div>
+  <div class="hero-card" aria-hidden="true">
+    <div class="card off">
+      <div class="badges"><span class="badge">Example</span></div>
+      <h3>Winter blankets for the shelter</h3>
+      <div class="track-row">
+        <div class="track-head"><span>Money</span><span class="pct">40% received</span></div>
+        <div class="bar"><span class="bar-received" style="width:40%"></span><span class="bar-pending" style="width:15%"></span></div>
+      </div>
+      <div class="track-row" style="margin-top:.6rem">
+        <div class="track-head"><span>Items: Blankets</span><span class="pct">60% received</span></div>
+        <div class="bar"><span class="bar-received" style="width:60%"></span><span class="bar-pending" style="width:10%"></span></div>
+      </div>
+      <div class="track-row" style="margin-top:.6rem">
+        <div class="track-head"><span>Volunteers</span><span class="pct">100% confirmed</span></div>
+        <div class="bar"><span class="bar-received" style="width:100%"></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Live numbers -->
+<section class="band">
+  <div class="wrap numbers">
+    <div><strong th:text="${statNeeds}">0</strong><span>needs posted</span></div>
+    <div><strong th:text="${statMoney}">0</strong><span>money received</span></div>
+    <div><strong th:text="${statItems}">0</strong><span>items received</span></div>
+    <div><strong th:text="${statVolunteers}">0</strong><span>volunteers confirmed</span></div>
+  </div>
+</section>
+
+<!-- 3. How it works -->
+<section class="section" id="how">
+  <div class="wrap">
+    <h2 class="section-heading">How HelpHub works</h2>
+    <p class="section-sub">Four simple steps from a need to a result.</p>
+    <div class="steps-row">
+      <div class="step"><span class="step-no">1</span><h3>Organisations post a need</h3><p>Describe what is required: money, physical items, volunteers, or all three.</p></div>
+      <div class="step"><span class="step-no">2</span><h3>People contribute</h3><p>Donors record money or goods. Volunteers sign up for the need.</p></div>
+      <div class="step"><span class="step-no">3</span><h3>Organisation confirms</h3><p>Only what has really arrived or turned up is marked as received.</p></div>
+      <div class="step"><span class="step-no">4</span><h3>Progress is shown</h3><p>The tracker updates for everyone to see, with nothing hidden.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Who it is for -->
+<section class="section alt" id="roles">
+  <div class="wrap">
+    <h2 class="section-heading">Built for three kinds of people</h2>
+    <div class="grid">
+      <div class="card role-card"><div class="role-icon">O</div><h3>Organisations</h3>
+        <ul><li>Publish and manage your needs</li><li>See every contribution to them</li><li>Confirm what you have received</li></ul></div>
+      <div class="card role-card"><div class="role-icon">D</div><h3>Donors</h3>
+        <ul><li>Choose a need you care about</li><li>Give money or physical items</li><li>Track your contributions</li></ul></div>
+      <div class="card role-card"><div class="role-icon">V</div><h3>Volunteers</h3>
+        <ul><li>Browse volunteer opportunities</li><li>Register in one click</li><li>See when you are confirmed</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Tracker explained -->
+<section class="section">
+  <div class="wrap split">
+    <div>
+      <h2 class="section-heading" style="text-align:left">An honest Need Fulfilment Tracker</h2>
+      <p>Promises are not progress. HelpHub keeps them apart:</p>
+      <ul class="checks">
+        <li><strong>Received</strong> only counts what the organisation has confirmed.</li>
+        <li><strong>Pending</strong> shows pledges still waiting, but never counts them.</li>
+        <li><strong>Money, items and volunteers</strong> are tracked separately, never blended into one misleading number.</li>
+      </ul>
+    </div>
+    <div class="card off">
+      <div class="legend" style="margin:0 0 .6rem"><span><span class="dot recv"></span>Received / confirmed</span><span><span class="dot pend"></span>Pending</span></div>
+      <dl class="nums" style="grid-template-columns:repeat(2,1fr)">
+        <div><dt>Required</dt><dd>100</dd></div><div><dt>Received</dt><dd>40</dd></div>
+        <div><dt>Pending</dt><dd>20</dd></div><div><dt>Remaining</dt><dd>60</dd></div>
+      </dl>
+      <p class="small muted" style="margin-top:.6rem">Example figures.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Featured needs (live) -->
+<section class="section alt" id="needs">
+  <div class="wrap">
+    <h2 class="section-heading">Needs waiting for help</h2>
+    <p class="section-sub">Log in to contribute to any of them.</p>
+    <div class="empty" th:if="${#lists.isEmpty(featured)}" style="text-align:center">No open needs yet. Be the first organisation to post one.</div>
+    <div class="grid">
+      <div class="card need-card" th:each="row : ${featured}">
+        <div class="badges">
+          <span class="badge" th:text="${row.need.category}">Category</span>
+          <span class="badge badge-sample" th:if="${row.need.sampleData}">Sample data</span>
+        </div>
+        <h3 th:text="${row.need.title}">Title</h3>
+        <div class="meta"><span th:text="${row.need.organisation.name}">Org</span>
+          <span th:if="${!#strings.isEmpty(row.need.location)}" th:text="' &middot; ' + ${row.need.location}"></span></div>
+        <div th:replace="~{fragments :: tracker(${row.progress}, true)}"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Call to action -->
+<section class="cta">
+  <div class="wrap">
+    <h2>Ready to make a difference?</h2>
+    <p>Create a free account in under a minute.</p>
+    <a class="btn btn-large btn-light" th:href="@{/register}">Sign up now</a>
+  </div>
+</section>
+
+<footer th:replace="~{fragments :: siteFooter}"></footer>
+</body>
+</html>

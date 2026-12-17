@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Something went wrong')}"></head>
+<body>
+<div class="public">
+  <div class="auth-box">
+    <div class="card">
+      <h1 th:text="${status == 403} ? 'Not allowed' : (${status == 404} ? 'Not found' : 'Something went wrong')">Oops</h1>
+      <p class="muted" th:text="${status == 403} ? 'You do not have permission to do that.' : (${status == 404} ? 'We could not find that page or record.' : 'Please try again.')">Message</p>
+      <a class="btn" th:href="@{/dashboard}">Back to dashboard</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>
